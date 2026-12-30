@@ -2630,6 +2630,8 @@ tre_make_trans(tre_pos_and_tags_t *p1, tre_pos_and_tags_t *p2,
 	p2 = orig_p2;
 	while (p2->position >= 0)
 	  {
+	    if (check_add(counts[p1->position], 1))
+	      return REG_ESPACE;
 	    counts[p1->position]++;
 	    p2++;
 	  }
@@ -2850,12 +2852,16 @@ regcomp(regex_t *restrict preg, const char *restrict regex, int cflags)
   if (offs == NULL)
     ERROR_EXIT(REG_ESPACE);
 
-  tre_ast_to_tnfa(tree, NULL, counts, NULL);
+  errcode = tre_ast_to_tnfa(tree, NULL, counts, NULL);
+  if (errcode != REG_OK)
+    ERROR_EXIT(errcode);
 
   add = 0;
   for (i = 0; i < parse_ctx.position; i++)
     {
       offs[i] = add;
+      if (check_add(counts[i], 1))
+        ERROR_EXIT(REG_ESPACE);
       if (check_add(add, counts[i] + 1))
         ERROR_EXIT(REG_ESPACE);
       add += counts[i] + 1;
